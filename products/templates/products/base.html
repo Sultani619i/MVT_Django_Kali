@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Product Management{% endblock %}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 35px; background: #f4f4f4; color: #222; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 8px; }
+        a, button { display: inline-block; padding: 8px 12px; margin: 3px; text-decoration: none; border: 0; border-radius: 4px; cursor: pointer; }
+        .primary { background: #1769aa; color: white; }
+        .edit { background: #e6a700; color: black; }
+        .delete { background: #c62828; color: white; }
+        table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+        th, td { text-align: left; padding: 11px; border-bottom: 1px solid #ddd; }
+        input, textarea { display: block; width: 100%; max-width: 500px; padding: 9px; margin: 6px 0 15px; box-sizing: border-box; }
+        label { font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Product Management System</h1>
+    {% block content %}{% endblock %}
+</div>
+</body>
+</html>

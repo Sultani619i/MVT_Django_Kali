@@ -1,0 +1,28 @@
+{% extends "products/base.html" %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<a class="primary" href="{% url 'product_add' %}">+ Add Product</a>
+{% if products %}
+<table>
+    <thead>
+        <tr><th>Name</th><th>Description</th><th>Price</th><th>Quantity</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+    {% for product in products %}
+        <tr>
+            <td>{{ product.name }}</td>
+            <td>{{ product.description|default:"-" }}</td>
+            <td>{{ product.price }}</td>
+            <td>{{ product.quantity }}</td>
+            <td>
+                <a class="edit" href="{% url 'product_edit' product.pk %}">Edit</a>
+                <a class="delete" href="{% url 'product_delete' product.pk %}">Delete</a>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No products added yet.</p>
+{% endif %}
+{% endblock %}
