@@ -1,7 +1,6 @@
+
 name: CD
 
-# Runs after the CI workflow succeeds on main (pushes only),
-# or manually from the Actions tab ("Run workflow").
 on:
   workflow_run:
     workflows: ["CI"]
@@ -22,9 +21,12 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
+
     runs-on: ubuntu-latest
+
     env:
       COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -47,27 +49,52 @@ jobs:
           file: .github/docker/Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ env.COMMIT_SHA }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/product-management-system:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/product-management-system:${{ env.COMMIT_SHA }}
 
   deploy:
-    name: Deploy on my Linux Mint PC
+    name: Deploy on my Linux PC
     needs: build-and-push
-    # Runs on the self-hosted runner installed on the Linux Mint machine.
     runs-on: [self-hosted, linux]
+
+    env:
+      IMAGE_NAME: product-management-system
+      CONTAINER_NAME: product-app
+      HOST_PORT: "8000"
+
     steps:
-      - name: Pull and run the container
+      - name: Pull and run container
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+
         run: |
           set -e
+
           IMAGE="$DOCKERHUB_USERNAME/$IMAGE_NAME"
-          echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-          docker pull "$IMAGE:latest"
+
+          echo "$DOCKERHUB_TOKEN" | docker login \
+            -u "$DOCKERHUB_USERNAME" --password-stdin
+
+          # Retry Docker Hub pull up to 3 times
+          for i in 1 2 3; do
+            if docker pull "$IMAGE:latest"; then
+              break
+            fi
+
+            if [ "$i" -eq 3 ]; then
+              echo "Docker image pull failed after 3 attempts"
+              exit 1
+            fi
+
+            echo "Pull failed. Retrying in 15 seconds..."
+            sleep 15
+          done
+
           docker stop "$CONTAINER_NAME" 2>/dev/null || true
           docker rm "$CONTAINER_NAME" 2>/dev/null || true
+
           docker run -d \
             --name "$CONTAINER_NAME" \
             --restart unless-stopped \
@@ -75,5 +102,7 @@ jobs:
             -v product_data:/data \
             -e DJANGO_SECRET_KEY="$DJANGO_SECRET_KEY" \
             "$IMAGE:latest"
+
           docker image prune -f
+
           docker ps --filter "name=$CONTAINER_NAME"
